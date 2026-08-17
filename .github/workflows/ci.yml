@@ -1,0 +1,68 @@
+name: CI
+
+# A fake pipeline. Every check sleeps for a plausible length of time and then
+# passes or fails at random, so a pull request produces the same pending ->
+# running -> red/green traffic a real project does. Nothing is built.
+#
+# To force an outcome, put [fail] or [pass] in the pull request title.
+#
+# The snippet below is repeated once per wave. Note the if/fi: Actions runs
+# steps under `set -eo pipefail`, so a trailing `[ cond ] && cmd` that
+# evaluates false would exit non-zero and fail the step on its own.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # Chance that any single check fails when the title forces nothing.
+  FAIL_PERCENT: 20
+
+jobs:
+  checks:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [Lint, Typecheck, Test unit, Test integration, Test contract]
+    steps:
+      - name: Run ${{ matrix.check }}
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          sleep $((RANDOM % 20 + 8))
+          case "${PR_TITLE}" in *"[fail]"*) exit 1 ;; *"[pass]"*) exit 0 ;; esac
+          if [ $((RANDOM % 100)) -lt "${FAIL_PERCENT}" ]; then exit 1; fi
+
+  build:
+    name: Build
+    needs: checks
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Bundle
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          sleep $((RANDOM % 20 + 10))
+          case "${PR_TITLE}" in *"[fail]"*) exit 1 ;; *"[pass]"*) exit 0 ;; esac
+          if [ $((RANDOM % 100)) -lt "${FAIL_PERCENT}" ]; then exit 1; fi
+
+  e2e:
+    name: E2E
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Playwright
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          sleep $((RANDOM % 20 + 10))
+          case "${PR_TITLE}" in *"[fail]"*) exit 1 ;; *"[pass]"*) exit 0 ;; esac
+          if [ $((RANDOM % 100)) -lt "${FAIL_PERCENT}" ]; then exit 1; fi
