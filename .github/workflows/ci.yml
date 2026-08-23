@@ -12,12 +12,19 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      outcome:
+        description: "Force every check's outcome (empty = random)"
+        type: choice
+        options: ["", "[pass]", "[fail]"]
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -35,7 +42,7 @@ jobs:
     steps:
       - name: Run ${{ matrix.check }}
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ github.event.pull_request.title }}${{ inputs.outcome }}
         run: |
           sleep $((RANDOM % 20 + 8))
           case "${PR_TITLE}" in *"[fail]"*) exit 1 ;; *"[pass]"*) exit 0 ;; esac
@@ -48,7 +55,7 @@ jobs:
     steps:
       - name: Bundle
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ github.event.pull_request.title }}${{ inputs.outcome }}
         run: |
           sleep $((RANDOM % 20 + 10))
           case "${PR_TITLE}" in *"[fail]"*) exit 1 ;; *"[pass]"*) exit 0 ;; esac
@@ -61,7 +68,7 @@ jobs:
     steps:
       - name: Playwright
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_TITLE: ${{ github.event.pull_request.title }}${{ inputs.outcome }}
         run: |
           sleep $((RANDOM % 20 + 10))
           case "${PR_TITLE}" in *"[fail]"*) exit 1 ;; *"[pass]"*) exit 0 ;; esac
