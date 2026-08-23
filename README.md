@@ -35,3 +35,4 @@ the pull request title:
 | neither | 20% chance of failure per check |
 
 Change `FAIL_PERCENT` in the workflow to shift the odds.
+- test run 2026-08-23T07:34:14Z wave 1
